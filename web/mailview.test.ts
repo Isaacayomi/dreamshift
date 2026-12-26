@@ -132,6 +132,17 @@ test("linkify: Outlook mailto mentions become names, URLs and addresses links", 
   assert.deepEqual(linkify("Click here<https://example.com>").map((x) => x.text), ["Click ", "here"]);
 });
 
+test("linkify: a bare www. address links behind https://, punctuation around it stays text (#8102)", () => {
+  const links = (text: string) => linkify(text).filter((x) => x.href).map((x) => [x.text, x.href]);
+  assert.deepEqual(links("Our careers page is at www.example.com/careers — applications close Friday."), [
+    ["www.example.com/careers", "https://www.example.com/careers"],
+  ]);
+  assert.deepEqual(links("See www.example.co.uk."), [["www.example.co.uk", "https://www.example.co.uk"]]);
+  assert.deepEqual(links("(www.example.com/a_(b))"), [["www.example.com/a_(b)", "https://www.example.com/a_(b)"]]);
+  assert.deepEqual(links("mail a@www.example.com or see a.www.example.com"), [["a@www.example.com", "mailto:a@www.example.com"]]);
+  assert.deepEqual(links("just www. here"), []);
+});
+
 test("linkify: mixed-case schemes keep the whole URL and its original path", () => {
   const reset = "HTTPS://example.com/Reset?email=jane@example.com";
   assert.deepEqual(linkify(reset), [{ text: reset, href: reset }]);

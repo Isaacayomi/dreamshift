@@ -146,6 +146,10 @@ const PAIR = String.raw`\((?:[^\s<>()]|\([^\s<>()]*\))*\)`;
 const URL_BREAK = String.raw`\s<>()，。；：！？、【】（）「」『』《》〈〉“”‘’\u1361-\u1368\u060c\u061b\u061f\u06d4\u0964\u0965`;
 const URL_END = String.raw`[^${URL_BREAK}.,;:!?'"]`;
 const WEB_URL = String.raw`https?:\/\/(?:[^${URL_BREAK}/?#]+[/?#](?:[^${URL_BREAK}]|${PAIR})*(?:${URL_END}|${PAIR})|[^${URL_BREAK}]+${URL_END})`;
+// The same address written without its scheme ("www.example.com/careers"), as chat autolinks it. The host needs a
+// dot after "www." and it must not stand inside a word, a mail address or a longer host ("a@www.x", "a.www.x");
+// its href is the written address behind "https://".
+const WWW_URL = String.raw`(?<![\w@.\-])www\.[^${URL_BREAK}/?#.,;:!?'"]+(?:\.[^${URL_BREAK}/?#.,;:!?'"]+)+(?:[/?#](?:[^${URL_BREAK}]|${PAIR})*(?:${URL_END}|${PAIR}))?`;
 
 // A letter, digit, _ or - of a mail address: Latin letters with their accents (jürgen@x, also as u + U+0308). Other
 // scripts stay out: Chinese or Hindi text may stand right before an address without a space.
@@ -160,12 +164,12 @@ export function linkify(text: string): Seg[] {
     if (!t) return;
     // An apostrophe belongs to an address between its letters (sean.o'brien@x, d'angelo@x), not around it ('a@x').
     // It starts where its letters start, which also keeps a very long word fast.
-    const re = new RegExp(`(${WEB_URL})|((?<![${MAIL_CHAR}.+])[${MAIL_CHAR}.+]+(?:'[${MAIL_CHAR}.+]+)*@[${MAIL_CHAR}]+(?:\\.[${MAIL_CHAR}]+)+)`, "giu");
+    const re = new RegExp(`(${WEB_URL})|(${WWW_URL})|((?<![${MAIL_CHAR}.+])[${MAIL_CHAR}.+]+(?:'[${MAIL_CHAR}.+]+)*@[${MAIL_CHAR}]+(?:\\.[${MAIL_CHAR}]+)+)`, "giu");
     let last = 0;
     for (const m of t.matchAll(re)) {
       const i = m.index ?? 0;
       if (i > last) out.push({ text: t.slice(last, i) });
-      out.push(m[1] ? { text: m[1], href: m[1] } : { text: m[2], href: `mailto:${m[2]}` });
+      out.push(m[1] ? { text: m[1], href: m[1] } : m[2] ? { text: m[2], href: `https://${m[2]}` } : { text: m[3], href: `mailto:${m[3]}` });
       last = i + m[0].length;
     }
     if (last < t.length) out.push({ text: t.slice(last) });
