@@ -56,6 +56,8 @@ export function firstName(a: Addr): string {
   const n = a.name.replace(/\s+-\s+.*$/, "").replace(/\(.*?\)/g, "").trim();
   const named = firstNameOf(formatAddr({ name: n, email: a.email }));
   if (named) return named;
+  // "no-reply" and "do-not-reply" whole, as in `firstNameOf`: split, they would read "No" and "Do".
+  if (/^(?:do[-_.]?not[-_.]?reply|no[-_.]?reply)(?:[._+-]|$)/i.test((a.email || n).replace(/@.*/, ""))) return "Noreply";
   const local = (a.email || n).replace(/@.*/, "").split(/[._+-]/).filter(Boolean)[0] ?? "";
   return local ? local[0].toUpperCase() + local.slice(1) : a.email;
 }
@@ -108,6 +110,8 @@ export const isSignoff = (line: string) => {
 export const isProse = (line: string) => {
   const l = line.trim();
   if (l.startsWith(">")) return false;
+  // Scripts without letter case can't match the lowercase word check below.
+  if (/\p{Lo}/u.test(l) && /\p{Sentence_Terminal}$/u.test(l)) return true;
   const lower = l.split(/\s+/).filter((w) => /^\p{Ll}[\p{Ll}'’-]+[,.;:!?]*$/u.test(w)).length;
   return lower >= 3 || (lower > 0 && /[.?!]$/.test(l));
 };
@@ -243,7 +247,7 @@ export function replyRecipients(from: string, to: string | undefined, cc: string
 
 /** CSS with its remote url()s swapped for the proxied ones (`via`), others emptied. */
 export function proxyCss(css: string, via: (u: string) => string | null): string {
-  return css.replace(/url\(\s*(["']?)\s*((?:https?:)?\/\/[^)"'\s]+?)\s*\1\s*\)/gi, (_, _q: string, u: string) => {
+  return css.replace(/url\(\s*(["']?)\s*((?:https?:)?\/\/(?:[^()"'\s]|\([^()"'\s]*\))+?)\s*\1\s*\)/gi, (_, _q: string, u: string) => {
     const p = via(u);
     return p ? `url("${p}")` : "none";
   });

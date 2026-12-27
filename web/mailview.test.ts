@@ -41,6 +41,10 @@ test("recipientsLine: a title or degree is no first name, as in a snippet's {fir
   assert.equal(firstName({ name: "Doe, Jane", email: "j@example.com" }), "Jane");
   assert.equal(firstName({ name: "Jane (Sales)", email: "j@example.com" }), "Jane");
   assert.equal(firstName({ name: "", email: "noreply@example.com" }), "Noreply");
+  // With a hyphen it is the same address, not a person called "No" or "Do".
+  for (const email of ["no-reply@example.com", "do-not-reply@example.com", "no_reply+alerts@example.com"])
+    assert.equal(firstName({ name: "", email }), "Noreply", email);
+  assert.equal(recipientsLine("no-reply@example.com", "me@example.com", ["me@example.com"], "Me"), "Noreply & Me");
 });
 
 test("trimText folds the tail after the sign-off and drops cid lines", () => {
@@ -226,6 +230,13 @@ test("plain-text mail folds the standard signature separator with CRLF line endi
     body: "Hello\n\nHere are the notes.",
     rest: "-- \nExample Team",
   });
+});
+
+test("trimText keeps follow-up questions in scripts without letter case after a sign-off", () => {
+  for (const line of ["请在今天下午三点前确认报价，可以吗？", "오늘 오후 3시까지 확인해 주실 수 있나요?", "هل يمكنك التأكيد اليوم؟"]) {
+    const body = `Updated the quote.\nThanks!\n${line}`;
+    assert.deepEqual(trimText(body), { body, rest: "" });
+  }
 });
 
 test("fileSize: an attachment just under 1 MB reads 1.0 MB, not 1024 KB", () => {
