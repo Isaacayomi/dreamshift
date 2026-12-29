@@ -3,7 +3,7 @@
 // mail, footers) folded behind "···". Pure and tested (mailview.test.ts); the HTML side is in MailBody.tsx.
 import { norm } from "./inboxsearch.ts";
 import { firstNameOf } from "./snippets.ts";
-import { urlChar, urlEnd } from "./urlfind.ts";
+import { cssUrlRule, urlChar, urlEnd } from "./urlfind.ts";
 
 export type Addr = { name: string; email: string };
 
@@ -270,8 +270,8 @@ export function replyRecipients(from: string, to: string | undefined, cc: string
 
 /** CSS with its remote url()s swapped for the proxied ones (`via`), others emptied. */
 export function proxyCss(css: string, via: (u: string) => string | null): string {
-  return css.replace(/url\(\s*(["']?)\s*((?:https?:)?\/\/(?:[^()"'\s]|\([^()"'\s]*\))+?)\s*\1\s*\)/gi, (_, _q: string, u: string) => {
-    const p = via(u);
+  return css.replace(cssUrlRule(), (_, dq: string, sq: string, bare: string) => {
+    const p = via(dq ?? sq ?? bare);
     return p ? `url("${p}")` : "none";
   });
 }
